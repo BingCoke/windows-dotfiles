@@ -39,51 +39,51 @@ local function render_tasks(ctx)
   return marks
 end
 
-  local function render_latex(ctx)
-     local marks = require("render-markdown.handler.latex").parse(ctx)
-     local highlight = "MarkdownMathPreview"
+local function render_latex(ctx)
+  local marks = require("render-markdown.handler.latex").parse(ctx)
+  local highlight = "MarkdownMathPreview"
 
-     for _, mark in ipairs(marks) do
-       if not mark.opts.virt_lines_above then
-         local rows = {}
-         local indent
-         local width = 0
+  for _, mark in ipairs(marks) do
+    if not mark.opts.virt_lines_above then
+      local rows = {}
+      local indent
+      local width = 0
 
-         for _, line in ipairs(mark.opts.virt_lines or {}) do
-           local chunk = line[#line]
-           if chunk and chunk[2] == highlight then
-             local text = chunk[1]:gsub(" +$", "")
-             rows[#rows + 1] = { line = line, text = text }
+      for _, line in ipairs(mark.opts.virt_lines or {}) do
+        local chunk = line[#line]
+        if chunk and chunk[2] == highlight then
+          local text = chunk[1]:gsub(" +$", "")
+          rows[#rows + 1] = { line = line, text = text }
 
-             if text ~= "" then
-               local spaces = #text:match("^ *")
-               indent = math.min(indent or spaces, spaces)
-               width = math.max(width, vim.fn.strdisplaywidth(text))
-             end
-           end
-         end
+          if text ~= "" then
+            local spaces = #text:match("^ *")
+            indent = math.min(indent or spaces, spaces)
+            width = math.max(width, vim.fn.strdisplaywidth(text))
+          end
+        end
+      end
 
-         if indent then
-           local prefix = string.rep(" ", indent)
-           local body_width = width - indent
+      if indent then
+        local prefix = string.rep(" ", indent)
+        local body_width = width - indent
 
-           for _, row in ipairs(rows) do
-             local text = row.text:sub(indent + 1)
-             local right = string.rep(" ", body_width - vim.fn.strdisplaywidth(text))
-             local line = row.line
+        for _, row in ipairs(rows) do
+          local text = row.text:sub(indent + 1)
+          local right = string.rep(" ", body_width - vim.fn.strdisplaywidth(text))
+          local line = row.line
 
-             line[#line] = nil
-             if prefix ~= "" then
-               line[#line + 1] = { prefix }
-             end
-             line[#line + 1] = { text .. right, highlight }
-           end
-         end
-       end
-     end
+          line[#line] = nil
+          if prefix ~= "" then
+            line[#line + 1] = { prefix }
+          end
+          line[#line + 1] = { text .. right, highlight }
+        end
+      end
+    end
+  end
 
-     return marks
-   end
+  return marks
+end
 
 return {
   {
@@ -151,7 +151,7 @@ return {
       --quote = { enabled = false },
       latex = {
         enabled = true,
-        render_modes = { "i" },
+        render_modes = { "i", "v", "V", "\22" },
         inline = true,
         block = true,
         position = "below",

@@ -15,7 +15,7 @@ input {
         // dwtp
         natural-scroll
         accel-profile "adaptive"
-        accel-speed 0.2
+        accel-speed 0.13
     }
 
     focus-follows-mouse max-scroll-amount="0%"
