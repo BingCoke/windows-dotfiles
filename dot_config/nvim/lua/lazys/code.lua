@@ -70,7 +70,7 @@ return {
       {
         "JoosepAlviste/nvim-ts-context-commentstring",
         enabled = true,
-        opts = {},
+        opts = { enable_autocmd = false },
       },
     },
     config = function()

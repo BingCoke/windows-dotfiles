@@ -1,5 +1,6 @@
 local comment = require("Comment")
 local ft = require("Comment.ft")
+local context_pre_hook = require("ts_context_commentstring.integrations.comment_nvim").create_pre_hook()
 ft.set("json", { "\"/**/\" : '%s'" })
 local opt = {
 	---Add a space b/w comment and the line
@@ -40,8 +41,11 @@ local opt = {
 		extra = true,
 	},
 	---Function to call before (un)comment
-	pre_hook = require("ts_context_commentstring.integrations.comment_nvim").create_pre_hook(),
-	--pre_hook = require('ts_context_commentstring.integrations.comment_nvim').create_pre_hook(),
+	pre_hook = function(ctx)
+		if vim.bo.filetype ~= "markdown" then
+			return context_pre_hook(ctx)
+		end
+	end,
 	---Function to call after (un)comment
 	post_hook = nil,
 }
