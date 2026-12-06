@@ -1,5 +1,6 @@
 local function render_tasks(ctx)
-  local query = vim.treesitter.query.parse("markdown", [[
+  local context = require("render-markdown.request.context").get(ctx.buf)
+  local query = require("render-markdown.core.ts").parse("markdown", [[
        (list_item [
          (list_marker_minus)
          (list_marker_plus)
@@ -10,7 +11,7 @@ local function render_tasks(ctx)
      ]])
 
   local marks = {}
-  for _, marker in query:iter_captures(ctx.root, ctx.buf) do
+  context.view:query(ctx.root, query, function(_, marker)
     local row, _, _, marker_end = marker:range()
     local line = vim.api.nvim_buf_get_lines(ctx.buf, row, row + 1, false)[1]
     local state, box_end = line:sub(marker_end + 1)
@@ -34,7 +35,7 @@ local function render_tasks(ctx)
         },
       }
     end
-  end
+  end)
 
   return marks
 end
