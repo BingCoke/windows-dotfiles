@@ -1,8 +1,8 @@
 diff --git a/src/xstate/mod.rs b/src/xstate/mod.rs
-index efcb13d..95b8842 100644
+index fa31a59..5f0ab76 100644
 --- a/src/xstate/mod.rs
 +++ b/src/xstate/mod.rs
-@@ -1147,6 +1147,8 @@ struct WindowRoleHeuristics {
+@@ -1166,6 +1166,8 @@ struct WindowRoleHeuristics {
      wm_normal_hints: Option<WmNormalHints>,
  }
  impl WindowRoleHeuristics {
@@ -11,7 +11,7 @@ index efcb13d..95b8842 100644
      fn guess_window_role(&self, window_atoms: &WindowTypes) -> WindowRole {
          if self.override_redirect {
              return WindowRole::Popup;
-@@ -1176,6 +1178,11 @@ impl WindowRoleHeuristics {
+@@ -1195,6 +1197,11 @@ impl WindowRoleHeuristics {
                  .is_some_and(|(min, max)| min == max)
          });
  
@@ -23,7 +23,7 @@ index efcb13d..95b8842 100644
          let mut window_types = self.window_types.clone();
          if self.window_types.is_empty() {
              if !self.override_redirect && self.has_transient_for {
-@@ -1193,12 +1200,14 @@ impl WindowRoleHeuristics {
+@@ -1206,7 +1213,9 @@ impl WindowRoleHeuristics {
  
          for ty in window_types {
              match ty {
@@ -34,19 +34,21 @@ index efcb13d..95b8842 100644
                  x if x == window_atoms.dialog => {
                      return WindowRole::new_basic(
                          self.has_transient_for && motif_no_decor && forced_size,
-                     );
+@@ -1214,7 +1223,8 @@ impl WindowRoleHeuristics {
                  }
                  x if x == window_atoms.utility => {
--                    return WindowRole::new_basic(motif_no_decor && forced_size);
-+                    return WindowRole::new_basic(motif_no_decor && (forced_size || is_dingtalk));
+                     return WindowRole::new_basic(
+-                        self.has_transient_for && motif_no_decor && forced_size,
++                        (self.has_transient_for && motif_no_decor && forced_size)
++                            || (is_dingtalk && motif_no_decor),
+                     );
                  }
                  x if x == window_atoms.splash => return WindowRole::Splash,
-                 x if [
 diff --git a/src/xstate/tests.rs b/src/xstate/tests.rs
-index 0e77dc9..6f45b00 100644
+index eff6c7a..e836de8 100644
 --- a/src/xstate/tests.rs
 +++ b/src/xstate/tests.rs
-@@ -494,6 +494,57 @@ mod window_role_heuristics {
+@@ -541,6 +541,57 @@ mod window_role_heuristics {
          assert_eq!(win.guess_window_role(&win_types), WindowRole::Toplevel);
      }
  

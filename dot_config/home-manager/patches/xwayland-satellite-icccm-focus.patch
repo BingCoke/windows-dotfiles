@@ -1,5 +1,5 @@
 diff --git a/src/lib.rs b/src/lib.rs
-index d3bf003a..c3360f04 100644
+index 597f9df..2c29757 100644
 --- a/src/lib.rs
 +++ b/src/lib.rs
 @@ -19,7 +19,14 @@ pub trait XConnection: Sized + 'static {
@@ -18,7 +18,7 @@ index d3bf003a..c3360f04 100644
      fn close_window(&mut self, window: x::Window);
      fn unmap_window(&mut self, window: x::Window);
 diff --git a/src/server/event.rs b/src/server/event.rs
-index 4fcf9230..a7c5eab8 100644
+index 77f0c79..979faa1 100644
 --- a/src/server/event.rs
 +++ b/src/server/event.rs
 @@ -226,7 +226,9 @@ impl SurfaceEvents {
@@ -32,7 +32,7 @@ index 4fcf9230..a7c5eab8 100644
                      }
  
                      if state.fractional_scale.is_none() {
-@@ -431,14 +433,15 @@ impl SurfaceEvents {
+@@ -447,14 +449,15 @@ impl SurfaceEvents {
                  });
  
                  if first_configure {
@@ -52,7 +52,7 @@ index 4fcf9230..a7c5eab8 100644
                          });
                      }
                  }
-@@ -851,10 +854,17 @@ impl Event for client::wl_keyboard::Event {
+@@ -850,10 +853,17 @@ impl Event for client::wl_keyboard::Event {
                  let mut query = surface.data().copied().and_then(|key| {
                      state
                          .world
@@ -72,7 +72,7 @@ index 4fcf9230..a7c5eab8 100644
                      return;
                  };
                  state.last_kb_serial = Some((
-@@ -865,13 +875,14 @@ impl Event for client::wl_keyboard::Event {
+@@ -864,13 +874,14 @@ impl Event for client::wl_keyboard::Event {
                      serial,
                  ));
                  let output_name = get_output_name(output, &state.world);
@@ -91,10 +91,10 @@ index 4fcf9230..a7c5eab8 100644
                  keyboard.enter(serial, surface, keys);
              }
 diff --git a/src/server/mod.rs b/src/server/mod.rs
-index a436331b..834f614e 100644
+index ef941ed..f9de7b2 100644
 --- a/src/server/mod.rs
 +++ b/src/server/mod.rs
-@@ -99,9 +99,13 @@ where
+@@ -100,9 +100,13 @@ where
      u32::from(wenum).try_into().unwrap()
  }
  
@@ -109,7 +109,7 @@ index a436331b..834f614e 100644
      has_take_focus: bool,
      role: WindowRole,
      override_redirect: bool,
-@@ -114,12 +118,53 @@ struct WindowAttributes {
+@@ -115,12 +119,53 @@ struct WindowAttributes {
      transient_for: Option<x::Window>,
  }
  
@@ -165,7 +165,7 @@ index a436331b..834f614e 100644
  #[derive(Debug, Default, PartialEq, Eq, Copy, Clone)]
  struct WindowOutputOffset {
      x: i32,
-@@ -399,7 +444,7 @@ struct FocusData {
+@@ -400,7 +445,7 @@ struct FocusData {
      window: x::Window,
      output_name: Option<String>,
      is_popup: bool,
@@ -174,7 +174,7 @@ index a436331b..834f614e 100644
  }
  
  #[derive(Copy, Clone, Default)]
-@@ -424,6 +469,9 @@ impl<S: X11Selection> XConnection for NoConnection<S> {
+@@ -425,6 +470,9 @@ impl<S: X11Selection> XConnection for NoConnection<S> {
      fn focus_window(&mut self, _: x::Window, _: Option<String>) {
          debug!("could not focus window without XWayland initialized");
      }
@@ -184,7 +184,7 @@ index a436331b..834f614e 100644
      fn send_take_focus(&mut self, _: x::Window) {
          debug!("could not send take focus without XWayland initialized");
      }
-@@ -474,6 +522,8 @@ pub struct InnerServerState<S: X11Selection> {
+@@ -475,6 +523,8 @@ pub struct InnerServerState<S: X11Selection> {
      to_focus: Option<FocusData>,
      unfocus: bool,
      last_focused_toplevel: Option<x::Window>,
@@ -193,7 +193,7 @@ index a436331b..834f614e 100644
      last_hovered: Option<x::Window>,
  
      xdg_wm_base: XdgWmBase,
-@@ -576,6 +626,7 @@ impl<S: X11Selection> ServerState<NoConnection<S>> {
+@@ -577,6 +627,7 @@ impl<S: X11Selection> ServerState<NoConnection<S>> {
              to_focus: None,
              unfocus: false,
              last_focused_toplevel: None,
@@ -201,7 +201,7 @@ index a436331b..834f614e 100644
              last_hovered: None,
              xdg_wm_base,
              compositor,
-@@ -743,24 +794,61 @@ impl<C: XConnection> ServerState<C> {
+@@ -744,27 +795,65 @@ impl<C: XConnection> ServerState<C> {
          }
  
          {
@@ -241,7 +241,10 @@ index a436331b..834f614e 100644
 -                    self.connection.send_take_focus(window);
 -                } else {
 -                    self.connection.focus_window(window, output_name);
--                    if !is_popup {
+-                    if !is_popup
+-                        && let Some(entity) = self.windows.get(&window)
+-                        && self.world.get::<&SurfaceRole>(*entity).is_ok()
+-                    {
 -                        self.last_focused_toplevel = Some(window);
 +                match action {
 +                    FocusAction::Direct | FocusAction::DirectAndOffer => {
@@ -251,13 +254,13 @@ index a436331b..834f614e 100644
 +                    // until then, but it is already the active toplevel.
 +                    FocusAction::Offer if !is_popup => {
 +                        self.connection.activate_window(window, output_name);
-                     }
++                    }
 +                    // The window never takes keyboard input. X focus must not stay on the
 +                    // previously focused window either, or keys meant for this one would keep
 +                    // going there, so unset it. It does not become the focus restore target.
 +                    FocusAction::None if !is_popup => {
 +                        self.connection.focus_window(x::WINDOW_NONE, None);
-+                    }
+                     }
 +                    FocusAction::Offer | FocusAction::None => {}
 +                }
 +                // Focus is set before the offer is sent: send_take_focus waits for the
@@ -266,12 +269,16 @@ index a436331b..834f614e 100644
 +                if matches!(action, FocusAction::DirectAndOffer | FocusAction::Offer) {
 +                    self.connection.send_take_focus(window);
 +                }
-+                if !is_popup && action != FocusAction::None {
++                if !is_popup
++                    && action != FocusAction::None
++                    && let Some(entity) = self.windows.get(&window)
++                    && self.world.get::<&SurfaceRole>(*entity).is_ok()
++                {
 +                    self.last_focused_toplevel = Some(window);
                  }
              } else if self.unfocus {
                  self.connection.focus_window(x::WINDOW_NONE, None);
-@@ -1193,6 +1281,23 @@ impl<S: X11Selection + 'static> InnerServerState<S> {
+@@ -1199,6 +1288,23 @@ impl<S: X11Selection + 'static> InnerServerState<S> {
          self.last_focused_toplevel.unwrap_or(x::WINDOW_NONE)
      }
  
@@ -296,7 +303,7 @@ index a436331b..834f614e 100644
          let Some(data) = self
              .windows
 diff --git a/src/server/tests.rs b/src/server/tests.rs
-index 4e1735ee..f2bb356e 100644
+index 3e3e295..dadaa52 100644
 --- a/src/server/tests.rs
 +++ b/src/server/tests.rs
 @@ -1,4 +1,6 @@
@@ -318,7 +325,7 @@ index 4e1735ee..f2bb356e 100644
      windows: HashMap<Window, WindowData>,
      set_window_dims_counter: usize,
  }
-@@ -228,11 +233,26 @@ impl super::XConnection for FakeXConnection {
+@@ -230,11 +235,26 @@ impl super::XConnection for FakeXConnection {
  
      #[track_caller]
      fn focus_window(&mut self, window: Window, _output_name: Option<String>) {
@@ -345,7 +352,7 @@ index 4e1735ee..f2bb356e 100644
      }
  
      #[track_caller]
-@@ -242,6 +262,7 @@ impl super::XConnection for FakeXConnection {
+@@ -244,6 +264,7 @@ impl super::XConnection for FakeXConnection {
              "Unknown window: {window:?}"
          );
          self.send_take_focus_window = window.into();
@@ -353,7 +360,7 @@ index 4e1735ee..f2bb356e 100644
      }
  
      fn raise_to_top(&mut self, window: Window) {
-@@ -873,7 +894,7 @@ impl TestFixture<FakeXConnection> {
+@@ -875,7 +896,7 @@ impl TestFixture<FakeXConnection> {
          &mut self,
          comp: &Compositor,
          override_redirect: bool,
@@ -362,7 +369,7 @@ index 4e1735ee..f2bb356e 100644
          take_focus: bool,
      ) -> (Window, Window) {
          let win_toplevel = Window::new(1);
-@@ -896,14 +917,15 @@ impl TestFixture<FakeXConnection> {
+@@ -898,14 +919,15 @@ impl TestFixture<FakeXConnection> {
              self.satellite
                  .set_window_role(win_popup, crate::xstate::WindowRole::Popup);
          }
@@ -386,7 +393,7 @@ index 4e1735ee..f2bb356e 100644
          if take_focus {
              self.satellite.set_take_focus(win_popup, true);
          }
-@@ -1705,9 +1727,221 @@ fn override_redirect_choose_hover_window() {
+@@ -1742,9 +1764,221 @@ fn override_redirect_choose_hover_window() {
      assert_eq!(&popup_data.popup().parent, win1_xdg);
  }
  
@@ -609,7 +616,7 @@ index 4e1735ee..f2bb356e 100644
          for take_focus in [false, true] {
              let (mut f, comp) = TestFixture::new_with_compositor();
  
-@@ -1728,32 +1962,33 @@ fn popup_override_redirect_never_focused_nor_offered() {
+@@ -1765,32 +1999,33 @@ fn popup_override_redirect_never_focused_nor_offered() {
  }
  
  #[test]
@@ -665,10 +672,10 @@ index 4e1735ee..f2bb356e 100644
  fn check_output_position_event(output: &TestObject<WlOutput>, pos: (i32, i32)) {
      let mut geo = None;
 diff --git a/src/xstate/mod.rs b/src/xstate/mod.rs
-index 6f08eb95..77bf9162 100644
+index d3f1a6c..fa31a59 100644
 --- a/src/xstate/mod.rs
 +++ b/src/xstate/mod.rs
-@@ -443,8 +443,9 @@ impl XState {
+@@ -450,8 +450,9 @@ impl XState {
  
                      let active_win: &[x::Window] = active_win.value();
                      if active_win[0] == e.window() {
@@ -680,7 +687,7 @@ index 6f08eb95..77bf9162 100644
                      }
  
                      unwrap_or_skip_bad_window_cont!(self.connection.send_and_check_request(
-@@ -1388,6 +1389,10 @@ impl XConnection for RealConnection {
+@@ -1402,6 +1403,10 @@ impl XConnection for RealConnection {
              debug!("SetInputFocus failed ({window:?}: {e:?})");
              return;
          }

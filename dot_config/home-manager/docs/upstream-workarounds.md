@@ -84,77 +84,13 @@ flatpak override --user --show APP_ID
 
 `--reset` 只影响指定的应用（不带 APP_ID 时是 global），不触碰其他 override；reset 之后该服务或下一次 `switch` 都会按当前 Nix 配置重写同一个文件。
 
-## xdg-desktop-portal-wlr 首帧后停止
-
-| 项目 | 当前值 |
-| --- | --- |
-| 本地实现 | `modules/compositors.nix` 中固定上游源码；Niri 使用 |
-| 固定提交 | [`2e67398bd492392c258b680f4d2a1f371356c1e1`](https://github.com/emersion/xdg-desktop-portal-wlr/commit/2e67398bd492392c258b680f4d2a1f371356c1e1)（`c0255d7` 之后 2 个提交） |
-| 本地版本名 | `0.9.0-dev-2e67398` |
-| 当前正式 release | `v0.8.4`，不包含该提交 |
-| 当前锁定 nixpkgs 包 | `0.8.4` |
-
-### 原因
-
-`v0.8.4` 的 wlr-screencopy 路径在完成并提交一帧后没有再次调用 `pw_stream_trigger_process()`。流作为 PipeWire driver 运行时只会交付进入 `STREAMING` 时预先触发的一帧，随后停止。节点仍显示 `running`，通常也不会产生 PipeWire 错误。
-
-上游提交 `c0255d7` 在每次 wlr-screencopy capture cycle 完成后重新触发 graph。本机已通过运行时 A/B 验证：`0.8.4` 在 RustDesk 中首帧后冻结，包含该提交的构建可以持续捕获。
-
-钉的来源已跟随上游 HEAD 到 `2e67398`，额外包含 `Start` 只处理匹配会话和拒绝未知会话 `SelectSources` 两个修复；冻结修复仍是 `c0255d7`。
-
-### 撤销条件
-
-同时满足以下条件后，删除 `modules/compositors.nix` 中的 `overrideAttrs`，让 Niri 重新使用 `pkgs.xdg-desktop-portal-wlr`：
-
-1. xdg-desktop-portal-wlr 发布的新 tag 包含 `c0255d7`；或者 nixpkgs 在当前 release 包上明确回移了等价修复。
-2. 实际使用的 `nixos-unstable` 包包含该 release 或回移补丁。
-3. 未固定源码的 Home Manager generation 中，Niri 使用的两个 portal service 链接解析到同一个 nixpkgs derivation。
-4. RustDesk 重启后可以连续更新画面，不再只显示首帧。
-
-### 检查方法
-
-检查上游最新 release：
-
-```bash
-curl -fsSL https://api.github.com/repos/emersion/xdg-desktop-portal-wlr/releases/latest \
-  | jq -r '.tag_name, .html_url'
-```
-
-确认某个 release tag 包含修复提交：
-
-```bash
-git clone https://github.com/emersion/xdg-desktop-portal-wlr.git /tmp/xdpw-check
-git -C /tmp/xdpw-check merge-base --is-ancestor \
-  c0255d7b047b7263629ab5a314661045ff7f65e3 RELEASE_TAG
-```
-
-退出状态为 `0` 才表示该 tag 包含修复。随后检查 nixpkgs：
-
-```bash
-nix eval --raw github:NixOS/nixpkgs/nixos-unstable#xdg-desktop-portal-wlr.version
-nix eval --raw github:NixOS/nixpkgs/nixos-unstable#xdg-desktop-portal-wlr.src.rev
-nix eval --json github:NixOS/nixpkgs/nixos-unstable#xdg-desktop-portal-wlr.patches \
-  --apply 'map toString'
-```
-
-撤销后的运行验证：
-
-```bash
-systemctl --user daemon-reload
-systemctl --user restart xdg-desktop-portal-wlr.service xdg-desktop-portal.service
-systemctl --user show xdg-desktop-portal-wlr.service \
-  -p ExecStart -p FragmentPath -p ActiveState
-```
-
-然后重启 RustDesk，并在远端连接中持续移动窗口或播放动态内容至少 30 秒。
-
 ## xwayland-satellite DingTalk 窗口角色
 
 | 项目 | 当前值 |
 | --- | --- |
 | 本地实现 | `patches/xwayland-satellite-dingtalk-popup.patch` |
 | 应用位置 | `modules/niri.nix` 中的 `patchedXwaylandSatellite` |
-| 当前固定上游源码 | [`45b912c6fbcbbc9bc22148c865e95a449d3b5c0e`](https://github.com/Supreeeme/xwayland-satellite/commit/45b912c6fbcbbc9bc22148c865e95a449d3b5c0e)（`v0.8.3` 之后，含 #448、#526、#539） |
+| 当前固定上游源码 | [`eede1fd60293f2d2b49d4cbd7fb884b493e27854`](https://github.com/Supreeeme/xwayland-satellite/commit/eede1fd60293f2d2b49d4cbd7fb884b493e27854)（`v0.8.3` 之后，含 #448、#514、#526、#539、#543、#560、#574 等） |
 | 保护措施 | Nix 固定源码和 Cargo vendor 哈希；更新提交前必须人工复核补丁 |
 
 ### 原因
@@ -162,6 +98,8 @@ systemctl --user show xdg-desktop-portal-wlr.service \
 DingTalk 的部分 X11 子窗口提供的 window type、Motif hints 和尺寸 hints 不能被当前 xwayland-satellite 通用启发式正确转换。补丁把钉钉的 `UTILITY` 菜单和固定尺寸的表情面板当成 popup，主窗口和图片查看窗口保持 toplevel。表情面板必须是 popup，才能保留 XDG popup 的外部点击关闭和锚定定位。
 
 这个补丁是应用兼容规则，不应以“上游增加 DingTalk 硬编码”为目标。当前 xwayland-satellite 没有允许用户按 `WM_CLASS`、`_NET_WM_WINDOW_TYPE`、Motif hints 或尺寸 hints 覆盖 `Popup`/`Toplevel` 的配置接口。
+
+上游 #543 之后，普通应用 `utility` 的 popup 判定要求同时具备 `has_transient_for`。重基后的补丁保留该条件，并只在 `WM_CLASS` 为钉钉且无装饰时把 `utility` 判为 popup。
 
 ### 撤销或迁移条件
 
@@ -214,7 +152,7 @@ WM_TRANSIENT_FOR
 | 项目 | 当前值 |
 | --- | --- |
 | 本地实现 | `modules/niri.nix` 中的固定源码覆盖 |
-| 当前固定上游源码 | [`45b912c6fbcbbc9bc22148c865e95a449d3b5c0e`](https://github.com/Supreeeme/xwayland-satellite/commit/45b912c6fbcbbc9bc22148c865e95a449d3b5c0e)（`v0.8.3` 之后，含 #448、#526、#539） |
+| 当前固定上游源码 | [`eede1fd60293f2d2b49d4cbd7fb884b493e27854`](https://github.com/Supreeeme/xwayland-satellite/commit/eede1fd60293f2d2b49d4cbd7fb884b493e27854)（`v0.8.3` 之后，含 #448、#514、#526、#539、#543、#560、#574 等） |
 | 上游问题 | [#468](https://github.com/Supreeeme/xwayland-satellite/issues/468) |
 | 上游修复 | [#494](https://github.com/Supreeeme/xwayland-satellite/pull/494)，已进入 `v0.8.3` |
 
@@ -222,11 +160,11 @@ WM_TRANSIENT_FOR
 
 `xwayland-satellite 0.8.2` 会在 Niri 中错误地聚焦 Steam 的 `override_redirect` X11 popup。Steam 的下拉菜单和右键菜单随即失焦并关闭。`v0.8.3`（`b83eab9`）包含 #494：不聚焦这类 popup，并在客户端声明时发送 `WM_TAKE_FOCUS`。同一个 release 还包含 #496，修正带装饰窗口的 viewport 与鼠标偏移。2026-10-06 的 `nixos-unstable` 已经是这个 tag。
 
-源码固定仍然留着，因为上游 git 又超过了 `v0.8.3`，而这份 nixpkgs 没有。当前钉的提交 `45b912c` 在 `v0.8.3` 之上包含 [#448](https://github.com/Supreeeme/xwayland-satellite/pull/448)：`xdg_positioner` 的尺寸和锚点矩形向上取整；此外还有 #526（`tv_nsec` 类型推断修复）、#539（移除未使用的 fontdue）、`xdg_output`/`logical_size` 时序修复，以及 Wayland dispatch 期间排空缓存的 X11 事件，其余为测试同步。本地三个补丁在该提交上仍按原顺序应用：ICCCM 补丁偏移 2–3 行，DingTalk 补丁第 3 个 hunk 以 fuzz 2 命中，已人工复核窗口角色语义未变。
+源码固定仍然留着，因为上游 git 又超过了 `v0.8.3`，而这份 nixpkgs 没有。当前钉的提交 `eede1fd` 在 `v0.8.3` 之上包含 [#448](https://github.com/Supreeeme/xwayland-satellite/pull/448)、#514、#526、#539、#543、#560、#574，以及末尾的 #579、#581、#582 修复。本地三个补丁按原顺序应用：ICCCM 和 DingTalk 补丁在 #574、#543 的代码变化上重基，分别保留 `FocusData` 有效性检查和 Steam Input OSK toplevel 条件；input-region 缩放补丁原样应用。
 
 ### 撤销条件
 
-当 nixpkgs 的 `xwayland-satellite.src.rev` 已经包含 `45b912c`（或同时仍包含 #494 和 #448 的更新提交），且现有本地补丁能在该包源码上正确应用时，删除 `xwaylandSatelliteSrc`、`xwaylandSatelliteRevision` 和 `cargoDeps` 覆盖，继续把 ICCCM 焦点补丁、DingTalk 角色补丁和 input-region 缩放补丁施加到 `pkgs.xwayland-satellite`。不要仅因 nixpkgs 到达 `v0.8.3` 就撤销；#448 还不在那个 tag 里。#499 是另一个补丁，不随源码固定一起删。
+当 nixpkgs 的 `xwayland-satellite.src.rev` 已经包含 `eede1fd`（或同时仍包含 #494、#448、#543、#574 等后续修复的更新提交），且现有本地补丁能在该包源码上正确应用时，删除 `xwaylandSatelliteSrc`、`xwaylandSatelliteRevision` 和 `cargoDeps` 覆盖，继续把 ICCCM 焦点补丁、DingTalk 角色补丁和 input-region 缩放补丁施加到 `pkgs.xwayland-satellite`。不要仅因 nixpkgs 到达 `v0.8.3` 就撤销；#448 还不在那个 tag 里。#499 是另一个补丁，不随源码固定一起删。
 
 ### 验证
 
@@ -235,7 +173,7 @@ WM_TRANSIENT_FOR
 ```bash
 PROFILE=bingcoke@home
 nix run github:nix-community/home-manager -- build --flake ".#$PROFILE"
-curl -fsSL https://api.github.com/repos/Supreeeme/xwayland-satellite/commits/45b912c \
+curl -fsSL https://api.github.com/repos/Supreeeme/xwayland-satellite/commits/eede1fd \
   | jq -r '.sha, .html_url'
 ```
 
@@ -245,13 +183,13 @@ curl -fsSL https://api.github.com/repos/Supreeeme/xwayland-satellite/commits/45b
 | --- | --- |
 | 本地实现 | `patches/xwayland-satellite-icccm-focus.patch` |
 | 应用位置 | `modules/niri.nix` 中的 `patchedXwaylandSatellite`，排在 DingTalk 角色补丁之前 |
-| 当前固定上游源码 | [`45b912c6fbcbbc9bc22148c865e95a449d3b5c0e`](https://github.com/Supreeeme/xwayland-satellite/commit/45b912c6fbcbbc9bc22148c865e95a449d3b5c0e)（`v0.8.3` 之后，含 #448、#526、#539） |
+| 当前固定上游源码 | [`eede1fd60293f2d2b49d4cbd7fb884b493e27854`](https://github.com/Supreeeme/xwayland-satellite/commit/eede1fd60293f2d2b49d4cbd7fb884b493e27854)（`v0.8.3` 之后，含 #448、#514、#526、#539、#543、#560、#574 等） |
 | 补丁对应上游 | [#499](https://github.com/Supreeeme/xwayland-satellite/pull/499) 的 `7fb176b348c076a63cf7e1fdf04e28124c412dd0` |
 | 独立上游问题 | [#487](https://github.com/Supreeeme/xwayland-satellite/issues/487) 孤儿 popup 生命周期，本补丁不处理 |
 
 ### 原因
 
-钉钉表情面板被本地角色补丁分类为 XDG popup，同时声明 `WM_HINTS.input=true` 和 `WM_TAKE_FOCUS`（ICCCM Locally Active）。#494 对这类 popup 只发 `WM_TAKE_FOCUS`、不先设 X focus，Escape 会落到主窗口并把它隐藏。#499 按 ICCCM 矩阵处理：Locally Active 先 Direct focus 再 offer。
+钉钉表情面板被本地角色补丁分类为 XDG popup，同时声明 `WM_HINTS.input=true` 和 `WM_TAKE_FOCUS`（ICCCM Locally Active）。#494 对这类 popup 只发 `WM_TAKE_FOCUS`、不先设 X focus，Escape 会落到主窗口并把它隐藏。#499 按 ICCCM 矩阵处理：Locally Active 先 Direct focus 再 offer。在 `eede1fd` 上重基时还纳入了上游 #574 的检查：只有窗口仍存在于映射表且具有 `SurfaceRole` 时才更新 `last_focused_toplevel`。
 
 ### 撤销条件
 

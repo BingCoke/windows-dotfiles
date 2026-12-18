@@ -1,19 +1,19 @@
 { pkgs, xdgDesktopPortalWlr, ... }:
 
 let
-  xwaylandSatelliteRevision = "45b912c6fbcbbc9bc22148c865e95a449d3b5c0e";
+  xwaylandSatelliteRevision = "eede1fd60293f2d2b49d4cbd7fb884b493e27854";
   xwaylandSatelliteSrc = pkgs.fetchFromGitHub {
     owner = "Supreeeme";
     repo = "xwayland-satellite";
     rev = xwaylandSatelliteRevision;
-    hash = "sha256-LJdlM4zm7UyOC0fxBdV1im+Mi/vEO63hxe4kAR+/kO0=";
+    hash = "sha256-93Knofs1oM9JxC6/+agzL1f+KUGgI3bh4ZFUAVTUxxA=";
   };
   xwaylandSatellite = pkgs.xwayland-satellite.overrideAttrs (_: {
-    version = "0.8.3-dev-45b912c";
+    version = "0.8.3-dev-eede1fd";
     src = xwaylandSatelliteSrc;
     cargoDeps = pkgs.rustPlatform.fetchCargoVendor {
       src = xwaylandSatelliteSrc;
-      hash = "sha256-gyQmdkWxnoaJzW1KN40ZmRTjVbfpt6tA8JHUMds35ag=";
+      hash = "sha256-oRvXq4lzVEoa1cUCmGyiJ814ZJnL9ouOGs85tHMqndM=";
     };
   });
   patchedXwaylandSatellite = xwaylandSatellite.overrideAttrs (old: {
