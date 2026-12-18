@@ -44,7 +44,6 @@ nix eval --json '.#homeConfigurations' --apply builtins.attrNames
 | `kryond@iv-ufs` | 桌面 | `kryond` |
 | `bingcoke@home` | 桌面 | `bingcoke` |
 | `kryond@iv-ufs-shell` | 纯 Shell | `kryond` |
-| `kryond@hjw-kaifa01t-shell` | 纯 Shell | `kryond` |
 | `bingcoke@home-shell` | 纯 Shell | `bingcoke` |
 
 profile 名称不是自动探测结果。它决定 Home Manager 使用的用户名和 home 目录；新用户或新目录需要先增加对应的 `hosts/*.nix` 和 flake 输出，详见 [profile 说明](docs/profiles.md)。
