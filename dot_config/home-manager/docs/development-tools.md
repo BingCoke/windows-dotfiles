@@ -5,8 +5,7 @@
 ```text
 git
 neovim
-cargo
-rustc
+rustup
 uv
 lazygit
 yazi / ya / yy
@@ -15,7 +14,21 @@ fzf
 zoxide / z
 ```
 
-因此纯 Shell profile 不依赖宿主系统预装 Rust。Home Manager 只安装这些 Shell 工具，不管理 Bash 配置，也不会自动加载 completion 或 shell integration。可选配置见 [`scripts/bashrc.example.sh`](../scripts/bashrc.example.sh)；`uv` 不需要额外初始化。
+纯 Shell profile 不依赖宿主系统预装 Rust。`rustup` 由 Nix 安装，提供 `rustup` 以及 `cargo`、`rustc`、`rustfmt`、`clippy` 等代理；工具链和组件由 rustup 管理，存放在 `~/.rustup`，版本不受 `flake.lock` 锁定。首次安装：
+
+```bash
+rustup toolchain install stable
+```
+
+默认 profile 包含 `cargo`、`rustc`、`rust-std`、`rust-docs`、`rustfmt`、`clippy`。
+
+更新工具链：
+
+```bash
+rustup update
+```
+
+Home Manager 只安装这些 Shell 工具，不管理 Bash 配置，也不会自动加载 completion 或 shell integration。可选配置见 [`scripts/bashrc.example.sh`](../scripts/bashrc.example.sh)；`uv` 不需要额外初始化。
 
 Go 和 Node.js 不由 Nix 安装，版本在 `~/.config/mise/config.toml` 中声明并由 `mise` 管理。首次安装或更新声明的工具：
 
@@ -42,7 +55,7 @@ type -a nvim
 
 ## Cargo 用户工具
 
-`cargo install` 写入 `~/.cargo/bin`，不写入 Nix store。当前仓库提供的可选脚本会安装或检查：
+`cargo install` 写入 `~/.cargo/bin`，不写入 Nix store；该目录只放 cargo 用户工具，不要放置 `rustup` 代理，否则会遮蔽 Nix profile 里的 rustup。当前仓库提供的可选脚本会安装或检查：
 
 ```text
 cargo-binstall

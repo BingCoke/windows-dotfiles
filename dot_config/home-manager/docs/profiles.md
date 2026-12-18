@@ -26,8 +26,7 @@ nix eval --json '.#homeConfigurations' --apply builtins.attrNames
 ```text
 git
 neovim
-cargo
-rustc
+rustup
 uv
 lazygit
 mise
@@ -37,7 +36,7 @@ yazi
 zoxide
 ```
 
-它不安装 Niri、Noctalia、音频服务、Wayland、Fcitx5、字体或其他桌面软件。Go 和 Node.js 的具体版本由 `mise` 管理，Python 由 `uv` 管理；这些语言运行时不作为 Nix profile 包安装。
+它不安装 Niri、Noctalia、音频服务、Wayland、Fcitx5、字体或其他桌面软件。Go 和 Node.js 的具体版本由 `mise` 管理，Python 由 `uv` 管理；这些语言运行时不作为 Nix profile 包安装。Rust 的 `rustup` 由 Nix 安装，工具链和组件的版本由 rustup 管理，不在 `flake.lock` 中锁定。
 
 ## 新用户或新主机
 

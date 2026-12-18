@@ -78,7 +78,7 @@ nix run github:nix-community/home-manager -- \
   switch --flake ".#$PROFILE"
 ```
 
-`switch` 成功后，`home-manager` 通常已经在用户 profile 中可用。Rust 开发环境中的 `cargo` 和 `rustc` 由 Nix 提供，不依赖宿主系统预装 Rust。
+`switch` 成功后，`home-manager` 通常已经在用户 profile 中可用。Rust 由 Nix 安装的 `rustup` 管理，不依赖宿主系统预装 Rust：`rustup` 本身由 Nix 提供，工具链和组件（`cargo`、`rustc`、`rustfmt`、`clippy` 等）由 rustup 安装到 `~/.rustup`。
 
 Cargo 用户工具脚本是可选步骤：
 

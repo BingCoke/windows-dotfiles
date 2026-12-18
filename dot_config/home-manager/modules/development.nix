@@ -11,9 +11,8 @@
   services.emacs.enable = true;
 
   home.packages = with pkgs; [
-    cargo
     lazygit
-    rustc
+    rustup
     uv
     nixd
   ];
