@@ -82,6 +82,16 @@ map("v", "<C-u>", "10k", opt)
 map("v", "<C-d>", "10j", opt)
 -- 设置退出并,保存
 
+-- tabby 占用了 <C-l> 清空多光标的默认键，另配一个
+vim.keymap.set("n", "<leader>mc", function()
+  vim.api.nvim_buf_clear_namespace(
+    0,
+    vim.api.nvim_create_namespace("nvim.multicursor"),
+    0,
+    -1
+  )
+end, { desc = "Clear multicursors" })
+
 map("n", "<leader>q", "<cmd>qa<CR>", opt)
 map("n", "<leader>i", "<cmd>qa<CR>", opt)
 map("n", "<leader>W", "<cmd>w !sudo tee %<CR>", {})
