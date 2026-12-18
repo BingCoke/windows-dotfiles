@@ -44,6 +44,10 @@
           hostModule = ./hosts/iv-ufs.nix;
           desktop = false;
         };
+        "kryond@hjw-kaifa01t-shell" = mkHome {
+          hostModule = ./hosts/hjw-kaifa01t.nix;
+          desktop = false;
+        };
         "bingcoke@home-shell" = mkHome {
           hostModule = ./hosts/home.nix;
           desktop = false;

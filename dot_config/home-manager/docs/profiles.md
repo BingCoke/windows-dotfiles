@@ -7,6 +7,7 @@
 | `kryond@iv-ufs` | `kryond` | `/home/kryond` | 桌面 |
 | `bingcoke@home` | `bingcoke` | `/home/bingcoke` | 桌面 |
 | `kryond@iv-ufs-shell` | `kryond` | `/home/kryond` | 纯 Shell |
+| `kryond@hjw-kaifa01t-shell` | `kryond` | `/home/kryond` | 纯 Shell |
 | `bingcoke@home-shell` | `bingcoke` | `/home/bingcoke` | 纯 Shell |
 
 profile 名称是 flake 中显式声明的属性，不会根据当前 hostname 自动选择。一次 Home 目录只应该选择一个 profile，不要把 desktop 和 shell 两个 profile 交替应用到同一个 home。
