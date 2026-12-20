@@ -49,17 +49,19 @@ local on_attach = function(client, bufnr)
 
   -- set keybinds
   --keymap.set("n", "gr", "<CMD>Lspsaga finder ref<CR>", opts) -- show definition, references
-  keymap.set("n", "grr", "<CMD>Telescope lsp_references<CR>", opts) -- show definition, references
+  keymap.set("n", "grr", function()
+    require("telescope.builtin").lsp_references({ cwd = vim.fn.getcwd(-1, -1) })
+  end, opts)
   keymap.set("n", "ga", "<cmd>tab split | Lspsaga goto_definition<CR>", opts)
   keymap.set("n", "gd", function()
-    require("telescope.builtin").lsp_definitions({})
+    require("telescope.builtin").lsp_definitions({ cwd = vim.fn.getcwd(-1, -1) })
   end, opts)
   keymap.set("n", "gry", function()
-    require("telescope.builtin").lsp_type_definitions({  })
+    require("telescope.builtin").lsp_type_definitions({ cwd = vim.fn.getcwd(-1, -1) })
   end, opts)
 
   keymap.set("n", "gri", function()
-    require("telescope.builtin").lsp_implementations({})
+    require("telescope.builtin").lsp_implementations({ cwd = vim.fn.getcwd(-1, -1) })
   end, opts)
 
   keymap.set("n", "<leader>s", "<cmd>Lspsaga code_action<CR>", opts) -- see available code actions

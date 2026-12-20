@@ -41,9 +41,9 @@ install_crate() {
 
 install_crate cargo-update cargo-install-update
 install_crate yazi-build yazi ya
-install_crate zellij zellij
 install_crate ripgrep rg
 install_crate fd-find fd
+install_crate zellij zellij
 
 printf '\nCargo tools are available in %s:\n' "$CARGO_BIN"
 for binary in cargo-binstall cargo-install-update yazi-fm zellij rg fd; do
